@@ -1,0 +1,5 @@
+{
+  "name": "pitum",
+  "version": "0.1.0",
+  "description": "pitum: compact cron utility for backoff seq (typescript)"
+}
