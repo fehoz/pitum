@@ -32,7 +32,7 @@ const status = run(["--fix", "data.cron"]);
 console.log(status);
 ```
 
-Exit status is 0 when every expression passes, 1 when something needs attention, 2 on bad input.
+Exit status is 0 when every expression passes, 1 when something needs attention, 4 on bad input.
 
 ## Options
 
