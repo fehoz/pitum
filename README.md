@@ -1,29 +1,26 @@
 # pitum
 
-pitum is a small TypeScript tool for backoff seq on cron schedules: it reads input, reports what it finds, and exits with a clear status code.
+The pitum CLI is a lightweight TS validator for crontab retry-delay sequences, printing problems and returning a meaningful result to your shell.
 
-pitum: compact cron utility for backoff seq (typescript)
+pitum: a crontab retry-delay sequence checker (TS)
 
-## Docs
+## Motivation
 
-- [Usage guide](./USAGE.md)
-- [Design notes](./DESIGN.md)
+This exists since shorthand such as @reboot is not understood by every scheduler. Another pitfall: a silent period that crosses midnight has to wrap around.
 
-## Install
+## Setup
 
 ```sh
 npm install github:fehoz/pitum
 ```
+No runtime packages; tried on Node 20+.
 
-No runtime dependencies. Tested with Node 20+.
-
-## Usage
+## Running the command
 
 ```sh
 npx pitum input.cron
 ```
-
-Or from code:
+As a library:
 
 ```ts
 import { run } from "./index";
@@ -31,45 +28,40 @@ import { run } from "./index";
 const status = run(["--fix", "data.cron"]);
 console.log(status);
 ```
+The process returns 0 if all expressions are fine, 1 if anything deserves a look, and 4 when the input is invalid.
 
-Exit status is 0 when every expression passes, 1 when something needs attention, 4 on bad input.
+## Switches
 
-## Options
-
-| Flag | What it does |
+| Switch | Behaviour |
 |---|---|
-| `--quiet` | print nothing, only set the exit code |
-| `--max N` | stop after N expressions |
-| `--strict` | fail on the first problem instead of collecting all of them |
+| `--quiet` | stay silent and just return the code |
+| `--max N` | process no more than N expressions |
+| `--strict` | stop at the earliest failure rather than gathering every one |
 
-## Why
+## Tricky situations covered
 
-The tool exists because @reboot and other macros are not portable across schedulers. A related trap is that quiet hours spanning midnight need wrap-around logic.
+- A sixth seconds column is allowed by certain cron variants and refused by the rest.
+- Unless you state a time zone, the machine's clock settles it.
+- Traditional cron combines the month-day and weekday fields with OR rather than AND.
 
-## Edge cases it handles
+## Questions and answers
 
-- Some implementations accept seconds as a sixth field and others reject it.
-- Time zones must be explicit or the host clock decides.
-- Day-of-month and day-of-week are OR-ed in classic cron, not AND-ed.
+**Will repeated runs match?**
+They will. Results are ordered, so identical input gives identical text both times.
 
-## FAQ
-
-**Is the output stable?**
-Yes. Findings are sorted, so two runs over the same input produce identical output.
-
-**Can it run in CI?**
-Yes. The exit codes are the contract; `--report json` gives machine-readable details.
+**Is it usable in a build pipeline?**
+It is. Rely on the return codes, and add `--report json` when a program needs the details.
 
 
-## Contributing
+## Reporting problems
 
-Issues with a minimal failing input are the most useful kind of report.
+The most helpful bug report includes a small input that fails.
 
-## Background
+## Cron pitfalls in brief
 
-@reboot and other macros are not portable across schedulers. Quiet hours spanning midnight need wrap-around logic. Some implementations accept seconds as a sixth field and others reject it. Time zones must be explicit or the host clock decides. Day-of-month and day-of-week are OR-ed in classic cron, not AND-ed. Daylight-saving transitions can skip or repeat a scheduled hour.
+Shorthand such as @reboot is not understood by every scheduler. A silent period crossing midnight has to wrap around. A sixth seconds column is allowed by certain variants and refused by the rest. Without a stated time zone, the machine's clock settles it. Traditional cron combines month-day and weekday with OR rather than AND. Clock changes for summer time may drop a scheduled hour or run it twice.
 
-## Example report
+## Sample findings
 
 ```
 pitum: expression 1: fix - @reboot and other macros are not portable across schedulers
@@ -81,15 +73,19 @@ pitum: expression 6: ok - daylight-saving transitions can skip or repeat a sched
 pitum: expression 7: ok - @reboot and other macros are not portable across schedulers
 pitum: expression 8: ok - quiet hours spanning midnight need wrap-around logic
 ```
+## Test suite
 
-## Testing
+Each pitfall runs through index.ts and must match a saved report byte for byte. Add both files for any bug you repair.
 
-The test suite feeds each edge case above through the index.ts entry point and compares the report byte for byte with a stored expectation. Add a fixture and an expected report for every bug you fix.
+## Principles
 
-## Design choices
+Ordering is fixed to keep output steady. Ambiguous input is reported instead of being silently interpreted. All behaviour comes from switches; no settings file exists.
 
-Findings are sorted so output is stable. The parser never guesses silently; it reports ambiguity. There is no configuration file, only flags.
+## Releases
 
-## Changelog
+- 0.1.0: the initial version.
 
-- 0.1.0: first release.
+## More reading
+
+- [How to use it](./USAGE.md)
+- [How it is built](./DESIGN.md)
